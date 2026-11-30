@@ -2,6 +2,7 @@ require "test_helper"
 
 class GuardsControllerTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include ActionView::RecordIdentifier
 
   # users(:one)       — vocal, vocal of guard_setup(:one) and guard(:one), guardian of guard(:one)
   # users(:vocal_guardian) — vocal role, guardian of guard(:one) but NOT its vocal
@@ -42,6 +43,66 @@ class GuardsControllerTest < ActionDispatch::IntegrationTest
   test "should get show" do
     get guard_url(@guard)
     assert_response :success
+  end
+
+  test "show caches the services list until the guard, a service or a health facility changes" do
+    service = services(:one)
+    service.update!(health_facility: health_facilities(:one))
+    cache_store = ActionController::Base.cache_store
+    ActionController::Base.cache_store = ActiveSupport::Cache::MemoryStore.new
+    row = "##{dom_id(service, :row)}"
+
+    get guard_url(@guard)
+    # Skips updated_at, so the cached list is served as it was.
+    service.update_column(:full_name, "Sin refrescar")
+    get guard_url(@guard)
+    assert_select "#{row} p.text-base", "Juan Pérez"
+
+    health_facilities(:one).update!(name: "Hospital Renombrado")
+    get guard_url(@guard)
+    assert_select "#{row} p.text-base", "Sin refrescar"
+    assert_select "#{row} a", "Hospital Renombrado"
+
+    @guard.services.create!(full_name: "Nuevo Servicio", due_date: @guard.due_date, created_by: @user)
+    get guard_url(@guard)
+    assert_select "#guard_#{@guard.id}_services p.text-base", "Nuevo Servicio"
+
+    assert_select "#{row} form[action=?]", complete_service_path(service)
+    @guard.closed!
+    get guard_url(@guard)
+    assert_select "#{row} form[action=?]", complete_service_path(service), count: 0
+  ensure
+    ActionController::Base.cache_store = cache_store
+  end
+
+  test "in development the services list shows its cache key as an HTML comment" do
+    services(:one).update!(health_facility: health_facilities(:one))
+    cache_store = ActionController::Base.cache_store
+    ActionController::Base.cache_store = ActiveSupport::Cache::MemoryStore.new
+
+    Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("development")) { get guard_url(@guard) }
+
+    key, version = response.body.match(/<!-- cache key: (\S+) version: (\S*) -->/).captures.map { CGI.unescapeHTML(it) }
+    assert_match %r{\Aviews/guards/_services_list:\h+/es/guards/#{@guard.id}/}, key
+    assert ActionController::Base.cache_store.exist?(key, version: version), "the fragment is stored under the shown key and version"
+    assert_not ActionController::Base.cache_store.exist?(key, version: "other"), "the version is checked too"
+  ensure
+    ActionController::Base.cache_store = cache_store
+  end
+
+  test "outside development the services list shows no cache key" do
+    get guard_url(@guard)
+
+    assert_not_includes response.body, "cache key:"
+  end
+
+  test "the services list's Completar forms carry no CSRF token, since the cached list is shared" do
+    with_forgery_protection do
+      get guard_url(@guard)
+    end
+
+    assert_select "form[action=?]", complete_service_path(services(:one))
+    assert_select "form[action=?] input[name=authenticity_token]", complete_service_path(services(:one)), count: 0
   end
 
   test "show has a button that copies the services of a closed guard" do
@@ -530,5 +591,15 @@ class GuardsControllerTest < ActionDispatch::IntegrationTest
     get guard_url(@guard)
 
     assert_select ".lexxy-content p br"
+  end
+
+  private
+
+  def with_forgery_protection
+    allow = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = allow
   end
 end

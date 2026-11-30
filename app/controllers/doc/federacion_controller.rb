@@ -18,5 +18,6 @@ class Doc::FederacionController < ApplicationController
   def index
     @sections = SECTIONS
     @headquarters = Headquarter.order(:city)
+    fresh_when @headquarters
   end
 end

@@ -1,3 +1,8 @@
+<%# Cached as a whole until the guard (its status shows Completar; its date, vocal and priest go in the copied text),
+   its vocal or priest, any of its services (reordering touches them too) or their health facilities change. The
+   cache is shared by every viewer, so the Completar forms carry no CSRF token: Turbo sends the page's in a header. %>
+<% cache_key = [ I18n.locale, guard, guard.vocal, guard.priest, services.to_a, services.filter_map(&:health_facility) ] %>
+<% cache cache_key do %>
 <% if services.any? %>
   <div id="guard_<%= guard.id %>_services" data-copy-text="<%= guard_services_clipboard_text(guard, services) %>" data-controller="service-reorder" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
     <% services.each do |service| %>
@@ -74,7 +79,7 @@
           <%# As tall as the Completar button, so cards without it keep the same height. %>
           <div class="flex items-center gap-2 min-h-8">
             <% if service.can_be_completed? %>
-              <%= button_to complete_service_path(service), method: :post, form: { data: {
+              <%= button_to complete_service_path(service), method: :post, authenticity_token: false, form: { data: {
                 turbo_confirm: t("services.show.complete_confirm"),
                 turbo_confirm_title: t("services.show.complete_confirm_title"),
                 turbo_confirm_level: "danger" } },
@@ -92,4 +97,5 @@
   </div>
 <% else %>
   <p id="guard_<%= guard.id %>_services" data-copy-text="<%= guard_services_clipboard_text(guard, services) %>" class="text-sm text-gray-400"><%= t("guards.services_list.empty") %></p>
+<% end %>
 <% end %>

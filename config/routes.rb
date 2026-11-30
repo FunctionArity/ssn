@@ -88,9 +88,12 @@ Rails.application.routes.draw do
       resources :headquarters, only: :index
       resources :guards, only: %i[ index show ]
       resources :guard_setups, only: %i[ index show ]
-      resources :services, only: %i[ index show ]
+      resources :services
       resources :churches, only: :index
       resources :health_facilities, only: :index
+      resources :users, only: %i[ index show ],constraints: { id: /\d+/ } do
+        get ':role', action: :roles, on: :collection, constraints: {role: Regexp.new(User.roles.keys.join('|'))}
+      end
     end
   end
 

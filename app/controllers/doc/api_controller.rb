@@ -7,10 +7,18 @@ class Doc::ApiController < ApplicationController
 
   SPEC_PATH = Rails.root.join("config/openapi.yaml")
 
-  # The spec with its YAML merge keys resolved. Read on each call so edits show up without a restart; it's small.
+  # The spec with its YAML merge keys resolved. Read once, since it only changes on deploy; in development it's read
+  # on each call so edits show up without a restart.
   def self.spec
+    return load_spec if Rails.application.config.enable_reloading
+
+    @spec ||= load_spec
+  end
+
+  def self.load_spec
     YAML.safe_load_file(SPEC_PATH, aliases: true)
   end
+  private_class_method :load_spec
 
   def index
   end

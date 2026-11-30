@@ -1,6 +1,8 @@
 class ServicesController < ApplicationController
   SEARCH_FILTERS = %i[ full_name health_facility date guard_day caller_phone ].freeze
   RESULTS_PER_PAGE = 12
+  PERMITTED_PARAMS = %i[ guard_id due_date full_name age status caller_full_name caller_phone caller_relationship address
+                         health_facility_id health_facility_place pathology health_status sacraments note priority position ].freeze
 
   before_action :set_service, only: %i[ show edit update destroy pdf complete move history ]
 
@@ -195,6 +197,6 @@ class ServicesController < ApplicationController
   end
 
   def service_params
-    params.expect(service: [ :guard_id, :due_date, :full_name, :age, :status, :caller_full_name, :caller_phone, :caller_relationship, :address, :health_facility_id, :health_facility_place, :pathology, :health_status, :sacraments, :note, :priority ])
+    params.expect(service: PERMITTED_PARAMS)
   end
 end

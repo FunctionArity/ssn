@@ -3,6 +3,7 @@ class SitemapsController < ApplicationController
 
   def index
     @headquarters = Headquarter.order(:country, :state, :city)
+    return unless stale?(@headquarters)
 
     respond_to do |format|
       format.xml

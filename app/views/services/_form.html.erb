@@ -148,7 +148,7 @@
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
     <div class="col-span-2" data-controller="health-facility-search"
-       data-health-facility-search-facilities-value="<%= HealthFacility.order(:name).map { |f| { id: f.id, name: f.name, address: f.address } }.to_json %>"
+       data-health-facility-search-facilities-value="<%= health_facilities_search_json %>"
        data-health-facility-search-selected-id-value="<%= service.health_facility_id.to_i %>"
        data-health-facility-search-selected-name-value="<%= service.health_facility&.name %>"
        data-action="address-map:input@window->health-facility-search#clearSelection">

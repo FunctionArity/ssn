@@ -291,6 +291,36 @@ paths:
                   - $ref: "#/components/schemas/TodayServices"
                   - $ref: "#/components/schemas/ServiceSearch"
         "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Servicios]
+      summary: Crear un servicio
+      description: |
+        Lo pueden crear los super administradores, los vocales y los miembros de la guardia (su vocal o sus
+        guardianes). Queda a nombre del usuario del token.
+      operationId: createService
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service]
+              properties:
+                service:
+                  allOf:
+                    - $ref: "#/components/schemas/ServiceInput"
+                    - required: [guard_id, full_name, due_date]
+      responses:
+        "201":
+          description: El servicio creado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /api/v1/services/{id}:
     get:
@@ -306,13 +336,55 @@ paths:
           description: El servicio.
           content:
             application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required: [service]
-                properties:
-                  service: { $ref: "#/components/schemas/ServiceDetail" }
+              schema: { $ref: "#/components/schemas/ServiceResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch: &update_service
+      tags: [Servicios]
+      summary: Editar un servicio
+      description: |
+        Mismos permisos que para crearlo. Solo los vocales y los super administradores pueden cambiarlo de guardia;
+        para los demás, `guard_id` se ignora.
+      operationId: updateService
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service]
+              properties:
+                service: { $ref: "#/components/schemas/ServiceInput" }
+      responses:
+        "200":
+          description: El servicio editado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    put:
+      <<: *update_service
+      summary: Editar un servicio (igual que PATCH)
+      operationId: replaceService
+    delete:
+      tags: [Servicios]
+      summary: Borrar un servicio
+      description: Mismos permisos que para crearlo.
+      operationId: destroyService
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Servicio borrado.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/churches:
@@ -425,6 +497,16 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: El usuario no tiene permiso para esta acción.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationFailed:
+      description: Datos inválidos. Los errores, por campo.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationErrors" }
 
   schemas:
     Error:
@@ -435,6 +517,19 @@ components:
         error:
           type: string
           example: Necesitás iniciar sesión para continuar.
+
+    ValidationErrors:
+      type: object
+      additionalProperties: false
+      required: [errors]
+      properties:
+        errors:
+          type: object
+          description: Los mensajes de error de cada campo.
+          additionalProperties:
+            type: array
+            items: { type: string }
+          example: { full_name: ["no puede estar en blanco"] }
 
     Session:
       description: La respuesta del inicio de sesión. Como `Me`, con el token.
@@ -716,3 +811,37 @@ components:
         results_count: { type: integer }
         page: { type: integer }
         total_pages: { type: integer }
+
+    ServiceResponse:
+      type: object
+      additionalProperties: false
+      required: [service]
+      properties:
+        service: { $ref: "#/components/schemas/ServiceDetail" }
+
+    ServiceInput:
+      description: Los datos de un servicio que se pueden crear o editar.
+      type: object
+      additionalProperties: false
+      properties:
+        guard_id: { type: integer }
+        due_date: { type: string, format: date }
+        full_name: { type: string }
+        age: { type: integer, nullable: true }
+        status:
+          type: string
+          enum: [pending, completed]
+        priority:
+          type: string
+          nullable: true
+          enum: [urgent, null]
+        caller_full_name: { type: string, nullable: true }
+        caller_phone: { type: string, nullable: true }
+        caller_relationship: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        health_facility_id: { type: integer, nullable: true }
+        health_facility_place: { type: string, nullable: true }
+        pathology: { type: string, nullable: true }
+        health_status: { type: string, nullable: true }
+        sacraments: { type: string, nullable: true }
+        note: { type: string, nullable: true }

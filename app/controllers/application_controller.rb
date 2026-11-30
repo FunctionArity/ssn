@@ -18,6 +18,10 @@ class ApplicationController < ActionController::Base
 
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
 
+  # Pages cached by the browser with fresh_when are rendered in the visitor's language, so a page in another one
+  # isn't fresh.
+  etag { I18n.locale }
+
   helper_method :acting_as_self?, :current_headquarter
 
   protected
