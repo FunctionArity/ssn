@@ -67,7 +67,7 @@ class GoogleIdTokenTest < ActiveSupport::TestCase
 
   test "rejects a token that isn't signed with RS256" do
     payload = { iss: "https://accounts.google.com", aud: GOOGLE_CLIENT_ID, email: "ana@example.test", exp: 1.hour.from_now.to_i }
-    token = JWT.encode(payload, "shared-secret", "HS256")
+    token = JWT.encode(payload, "32-byte-shared-secret-for-testing!", "HS256")
 
     with_google_keys { assert_nil GoogleIdToken.verify(token) }
   end
