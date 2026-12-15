@@ -9,7 +9,12 @@ module Api
       end
 
       def roles
-        @users = User.public_send(params[:role])
+        @users = case params[:role]
+                 when "guardians" then User.guardians
+                 when "vocals" then User.vocals
+                 when "priests" then User.priests
+                 else User.none
+                 end
         render "api/v1/users/index", formats: [ :json ]
       end
 
