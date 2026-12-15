@@ -88,7 +88,7 @@ Rails.application.routes.draw do
       resources :headquarters, only: :index
       resources :guards, only: %i[ index show ]
       resources :guard_setups, only: %i[ index show ]
-      resources :services
+      resources :services, only: %i[ index show create update destroy ]
       resources :churches, only: :index
       resources :health_facilities, only: :index
       resources :users, only: %i[ index show ], constraints: { id: /\d+/ } do

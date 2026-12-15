@@ -496,6 +496,36 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/users/{role}:
+    get:
+      tags: [Sesión]
+      summary: Usuarios por rol
+      description: Usuarios de un rol específico (guardians, vocals o priests).
+      operationId: usersByRole
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - name: role
+          in: path
+          required: true
+          description: El rol de los usuarios a listar.
+          schema:
+            type: string
+            enum: [guardians, vocals, priests]
+      responses:
+        "200":
+          description: Lista de usuarios del rol especificado.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -605,10 +635,16 @@ components:
         id: { type: integer }
         first_name: { type: string, nullable: true }
         last_name: { type: string, nullable: true }
+        email: { type: string, format: email }
         full_name: { type: string, example: Pérez Juan }
         initials: { type: string, example: PJ }
+        phone: { type: string, nullable: true }
+        dni: { type: string, nullable: true }
+        date_of_birth: { type: string, format: date, nullable: true }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        start_day: { type: integer, nullable: true }
         role: { $ref: "#/components/schemas/Role" }
-        email: { type: string, format: email }
         user_type:
           type: string
           enum: [regular, admin, super_admin]

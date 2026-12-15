@@ -51,12 +51,10 @@ module Api
       end
 
       def destroy
-        head :method_not_allowed
-
-        # @service = Service.find(params.expect(:id))
-        # authorize @service
-        # @service.destroy!
-        # head :no_content
+        @service = Service.find(params.expect(:id))
+        authorize @service
+        @service.destroy!
+        head :no_content
       end
 
       private
