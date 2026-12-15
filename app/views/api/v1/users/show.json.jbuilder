@@ -1,1 +1,3 @@
-json.users @user, partial: "api/v1/users/user", as: :user
+json.user do
+  json.partial! "api/v1/users/user", user: @user
+end

@@ -6,7 +6,7 @@ module Api
     class UsersController < BaseController
 
       def index
-        @users = User.unscoped.order(id: :asc)
+        @users = User.order(:last_name, :first_name)
       end
 
       def roles

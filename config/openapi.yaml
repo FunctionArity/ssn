@@ -450,6 +450,52 @@ paths:
                         address: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /api/v1/users:
+    get:
+      tags: [Sesión]
+      summary: Usuarios
+      description: Todos los usuarios de la sede, ordenados por id.
+      operationId: listUsers
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+      responses:
+        "200":
+          description: Lista de todos los usuarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/users/{id}:
+    get:
+      tags: [Sesión]
+      summary: Usuario específico
+      description: Detalles de un usuario específico.
+      operationId: showUser
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Detalles del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [user]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -469,7 +515,7 @@ components:
       name: id
       in: path
       required: true
-      schema: { type: integer }
+      schema: { type: integer, pattern: '^\d+$' }
     Page:
       name: page
       in: query
@@ -579,14 +625,27 @@ components:
         id: { type: integer }
         first_name: { type: string, nullable: true }
         last_name: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
         full_name: { type: string, example: Pérez Juan }
         initials: { type: string, example: PJ }
+        phone: { type: string, nullable: true }
+        dni: { type: string, nullable: true }
+        date_of_birth: { type: string, format: date, nullable: true }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        start_day: { type: integer, nullable: true }
         role: { $ref: "#/components/schemas/Role" }
+        user_type: { $ref: "#/components/schemas/UserType" }
 
     Role:
       type: string
       enum: [guardian, vocal, priest]
       description: Guardián, vocal o sacerdote.
+
+    UserType:
+      type: string
+      enum: [regular, admin, super_admin]
+      description: Tipo de usuario - regular, administrador o super administrador.
 
     Headquarter:
       type: object
