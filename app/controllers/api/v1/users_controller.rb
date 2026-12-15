@@ -10,11 +10,11 @@ module Api
 
       def roles
         @users = case params[:role]
-                 when "guardians" then User.guardians
-                 when "vocals" then User.vocals
-                 when "priests" then User.priests
-                 else User.none
-                 end
+        when "guardians" then User.guardians
+        when "vocals" then User.vocals
+        when "priests" then User.priests
+        else User.none
+        end
         render "api/v1/users/index", formats: [ :json ]
       end
 
