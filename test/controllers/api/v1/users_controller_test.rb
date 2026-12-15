@@ -7,7 +7,7 @@ class Api::V1::UsersControllerTest < ActionDispatch::IntegrationTest
     get api_v1_users_url, headers: api_headers(users(:one)), as: :json
 
     assert_response :success
-    user_names = json["users"].map { [it["last_name"], it["first_name"]] }
+    user_names = json["users"].map { [ it["last_name"], it["first_name"] ] }
     # Verify users are sorted by last_name then first_name
     assert_equal user_names, user_names.sort
     assert_includes json["users"].map { it["id"] }, users(:one).id
