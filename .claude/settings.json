@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://combox:password@127.0.0.1:5432/ssn_development"],
+      "env": { "PGSSLMODE": "disable" }
+    }
+  }
+}
