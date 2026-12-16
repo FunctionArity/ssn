@@ -291,6 +291,36 @@ paths:
                   - $ref: "#/components/schemas/TodayServices"
                   - $ref: "#/components/schemas/ServiceSearch"
         "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Servicios]
+      summary: Crear un servicio
+      description: |
+        Lo pueden crear los super administradores, los vocales y los miembros de la guardia (su vocal o sus
+        guardianes). Queda a nombre del usuario del token.
+      operationId: createService
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service]
+              properties:
+                service:
+                  allOf:
+                    - $ref: "#/components/schemas/ServiceInput"
+                    - required: [guard_id, full_name, due_date]
+      responses:
+        "201":
+          description: El servicio creado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /api/v1/services/{id}:
     get:
@@ -306,13 +336,55 @@ paths:
           description: El servicio.
           content:
             application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                required: [service]
-                properties:
-                  service: { $ref: "#/components/schemas/ServiceDetail" }
+              schema: { $ref: "#/components/schemas/ServiceResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch: &update_service
+      tags: [Servicios]
+      summary: Editar un servicio
+      description: |
+        Mismos permisos que para crearlo. Solo los vocales y los super administradores pueden cambiarlo de guardia;
+        para los demás, `guard_id` se ignora.
+      operationId: updateService
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service]
+              properties:
+                service: { $ref: "#/components/schemas/ServiceInput" }
+      responses:
+        "200":
+          description: El servicio editado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    put:
+      <<: *update_service
+      summary: Editar un servicio (igual que PATCH)
+      operationId: replaceService
+    delete:
+      tags: [Servicios]
+      summary: Borrar un servicio
+      description: Mismos permisos que para crearlo.
+      operationId: destroyService
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Servicio borrado.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/churches:
@@ -378,6 +450,82 @@ paths:
                         address: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /api/v1/users:
+    get:
+      tags: [Sesión]
+      summary: Usuarios
+      description: Todos los usuarios de la sede, ordenados por id.
+      operationId: listUsers
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+      responses:
+        "200":
+          description: Lista de todos los usuarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/users/{id}:
+    get:
+      tags: [Sesión]
+      summary: Usuario específico
+      description: Detalles de un usuario específico.
+      operationId: showUser
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Detalles del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [user]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/users/{role}:
+    get:
+      tags: [Sesión]
+      summary: Usuarios por rol
+      description: Usuarios de un rol específico (guardians, vocals o priests).
+      operationId: usersByRole
+      parameters:
+        - $ref: "#/components/parameters/HeadquarterId"
+        - name: role
+          in: path
+          required: true
+          description: El rol de los usuarios a listar.
+          schema:
+            type: string
+            enum: [guardians, vocals, priests]
+      responses:
+        "200":
+          description: Lista de usuarios del rol especificado.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -397,7 +545,7 @@ components:
       name: id
       in: path
       required: true
-      schema: { type: integer }
+      schema: { type: integer, pattern: '^\d+$' }
     Page:
       name: page
       in: query
@@ -425,6 +573,16 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: El usuario no tiene permiso para esta acción.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationFailed:
+      description: Datos inválidos. Los errores, por campo.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationErrors" }
 
   schemas:
     Error:
@@ -435,6 +593,19 @@ components:
         error:
           type: string
           example: Necesitás iniciar sesión para continuar.
+
+    ValidationErrors:
+      type: object
+      additionalProperties: false
+      required: [errors]
+      properties:
+        errors:
+          type: object
+          description: Los mensajes de error de cada campo.
+          additionalProperties:
+            type: array
+            items: { type: string }
+          example: { full_name: ["no puede estar en blanco"] }
 
     Session:
       description: La respuesta del inicio de sesión. Como `Me`, con el token.
@@ -464,10 +635,16 @@ components:
         id: { type: integer }
         first_name: { type: string, nullable: true }
         last_name: { type: string, nullable: true }
+        email: { type: string, format: email }
         full_name: { type: string, example: Pérez Juan }
         initials: { type: string, example: PJ }
+        phone: { type: string, nullable: true }
+        dni: { type: string, nullable: true }
+        date_of_birth: { type: string, format: date, nullable: true }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        start_day: { type: integer, nullable: true }
         role: { $ref: "#/components/schemas/Role" }
-        email: { type: string, format: email }
         user_type:
           type: string
           enum: [regular, admin, super_admin]
@@ -484,14 +661,27 @@ components:
         id: { type: integer }
         first_name: { type: string, nullable: true }
         last_name: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
         full_name: { type: string, example: Pérez Juan }
         initials: { type: string, example: PJ }
+        phone: { type: string, nullable: true }
+        dni: { type: string, nullable: true }
+        date_of_birth: { type: string, format: date, nullable: true }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        start_day: { type: integer, nullable: true }
         role: { $ref: "#/components/schemas/Role" }
+        user_type: { $ref: "#/components/schemas/UserType" }
 
     Role:
       type: string
       enum: [guardian, vocal, priest]
       description: Guardián, vocal o sacerdote.
+
+    UserType:
+      type: string
+      enum: [regular, admin, super_admin]
+      description: Tipo de usuario - regular, administrador o super administrador.
 
     Headquarter:
       type: object
@@ -716,3 +906,37 @@ components:
         results_count: { type: integer }
         page: { type: integer }
         total_pages: { type: integer }
+
+    ServiceResponse:
+      type: object
+      additionalProperties: false
+      required: [service]
+      properties:
+        service: { $ref: "#/components/schemas/ServiceDetail" }
+
+    ServiceInput:
+      description: Los datos de un servicio que se pueden crear o editar.
+      type: object
+      additionalProperties: false
+      properties:
+        guard_id: { type: integer }
+        due_date: { type: string, format: date }
+        full_name: { type: string }
+        age: { type: integer, nullable: true }
+        status:
+          type: string
+          enum: [pending, completed]
+        priority:
+          type: string
+          nullable: true
+          enum: [urgent, null]
+        caller_full_name: { type: string, nullable: true }
+        caller_phone: { type: string, nullable: true }
+        caller_relationship: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        health_facility_id: { type: integer, nullable: true }
+        health_facility_place: { type: string, nullable: true }
+        pathology: { type: string, nullable: true }
+        health_status: { type: string, nullable: true }
+        sacraments: { type: string, nullable: true }
+        note: { type: string, nullable: true }

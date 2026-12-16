@@ -11,6 +11,14 @@ module ServicesHelper
               icon: "bg-red-600 text-white", dot: "bg-red-600 animate-pulse", grip: "text-red-800", badge: "badge_red" }
   }.freeze
 
+  # The sede's health facilities as JSON for the form's search box. Cached: the key is the scoped query (so each sede
+  # gets its own entry) plus its row count and latest update, so adding, editing or deleting one refreshes it.
+  def health_facilities_search_json
+    Rails.cache.fetch([ "health_facilities_search", HealthFacility.order(:name) ]) do
+      HealthFacility.order(:name).map { |f| { id: f.id, name: f.name, address: f.address } }.to_json
+    end
+  end
+
   def service_colors(service)
     SERVICE_COLORS[service_tone(service)]
   end
