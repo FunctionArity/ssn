@@ -622,6 +622,7 @@ DEPENDENCIES
   prawn-svg
   prawn-table
   pretender
+  prism (>= 2.3.0)
   propshaft
   puma (>= 5.0)
   pundit
